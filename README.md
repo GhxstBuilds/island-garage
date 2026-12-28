@@ -10,7 +10,7 @@ and oddballs - all original pixel art.
 ## Download
 
 Grab the latest IPA from the
-[Releases page](https://github.com/RavanaCraftMC/island-garage/releases/latest).
+[Releases page](https://github.com/GhxstBuilds/island-garage/releases/latest).
 
 Current build: **build 10** (December 28, 2026) - 1.4 MB,
 SHA-256 `c8a9b42ef770e88da3bd999bc06b8a202c1d25727f80acc4e3a0d0f34d3cab34`
@@ -59,5 +59,5 @@ Full walkthrough with troubleshooting: **INSTALL.md** in this repo.
 
 PolyForm Noncommercial 1.0.0 - see the LICENSE file. Free for
 personal and other noncommercial use, with credit to
-RavanaCraftMC. Selling this app or its code, or making
+GhxstBuilds. Selling this app or its code, or making
 money from them in any way, is not permitted.

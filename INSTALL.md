@@ -11,7 +11,7 @@ install it for free using your own Apple ID.
 DOWNLOAD
 IslandGarage.ipa (build 10, December 28, 2026, 1.4 MB) - from the
 Releases page of the public repo:
-https://github.com/RavanaCraftMC/island-garage/releases/latest
+https://github.com/GhxstBuilds/island-garage/releases/latest
 (Direct file link:
 https://muse.ai/files/982607554941834/2492479588159905/wvkm8izmf39s4kitkt5bgvy8/IslandGarage.ipa
 - this mirror expires December 30, 2026; the GitHub link above is
