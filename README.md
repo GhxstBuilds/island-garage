@@ -28,7 +28,7 @@ On a Mac with Xcode, XcodeGen and Python 3, run `bash build_ipa.sh` from the che
 
 The GitHub workflow runs the model checks in `Tests/main.swift`, builds the IPA, then launches the Debug app on an iPhone simulator and captures the four tabs. Simulator screenshots do not verify signing or Live Activity presentation on a physical device. Test starting, refreshing and ending an activity on the signed device, including the Lock Screen, compact and expanded Island. Check charging, the widget gallery, and a reminder with notifications enabled.
 
-The original icon, sprites and fonts were recovered from this project's build 10 source archive. The new backgrounds are included as PNG assets. Run `python3 Tools/landscapes.py` with Pillow to regenerate them.
+The original sprites and fonts were recovered from this project's build 10 source archive. The new backgrounds are included as PNG assets. Run `python3 Tools/landscapes.py` with Pillow to regenerate them.
 
 ## Credits
 
