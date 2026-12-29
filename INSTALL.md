@@ -9,13 +9,9 @@ to install apps like this. You do not have to. SideStore and AltStore
 install it for free using your own Apple ID.
 
 DOWNLOAD
-IslandGarage.ipa (build 10, December 28, 2026, 1.4 MB) - from the
-Releases page of the public repo:
-https://github.com/GhxstBuilds/island-garage/releases/latest
-(Direct file link:
-https://muse.ai/files/982607554941834/2492479588159905/wvkm8izmf39s4kitkt5bgvy8/IslandGarage.ipa
-- this mirror expires December 30, 2026; the GitHub link above is
-permanent.)
+For v4, follow the workflow artifact instructions in README.md.
+For the older build 10 release, see
+https://github.com/GhxstBuilds/island-garage/releases/tag/v1.0
 
 WHAT YOU NEED
 - An iPhone with a Dynamic Island (iPhone 14 Pro or newer, any

@@ -3,14 +3,15 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/garage-v4]
+    paths-ignore: ["**.md"]
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-latest-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
