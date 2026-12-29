@@ -28,9 +28,12 @@ jobs:
           swiftc Shared/VehicleCatalog.swift Shared/GarageAttributes.swift IslandGarage/GarageData.swift Tests/main.swift -o "$RUNNER_TEMP/garage-tests"
           "$RUNNER_TEMP/garage-tests"
       - name: Install XcodeGen
-        run: command -v xcodegen || brew install xcodegen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Build and verify unsigned app with widget
         run: bash build_ipa.sh
       - uses: actions/upload-artifact@v4
