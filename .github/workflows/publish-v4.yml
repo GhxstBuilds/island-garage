@@ -1,0 +1,28 @@
+name: Publish Island Garage 4.0.0
+on:
+  push:
+    branches: [publish/island-garage-v4.0.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish the original build 12 artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: 94905b28cf0a77193d1e6b013dc218b86a2de53b
+        run: |
+          set -euo pipefail
+          cd .github/release
+          test "$(gh run view 52469101004 --json headSha --jq .headSha)" = "$TARGET"
+          gh run download 52469101004 -n IslandGarage-unsigned
+          gh api repos/GhxstBuilds/island-garage/actions/artifacts/18123630894/zip > Screens.zip
+          echo "33fa0e7da9661766be7a2d8721417f2e6c76fc9a2eb4989e5783c8aa30548bf9  IslandGarage.ipa" | sha256sum -c -
+          echo "45bbbd66de7359c8fa773c6db0099465dcd9ab48aebc6dd7090ec8ced0d4575f  Screens.zip" | sha256sum -c -
+          gh release create v4.0.0 --target "$TARGET" --title "Island Garage 4.0.0 (Build 12)" --notes-file Release.md --latest IslandGarage.ipa Overview.jpg Screens.zip
