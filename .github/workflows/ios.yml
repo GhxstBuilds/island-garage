@@ -27,3 +27,10 @@ jobs:
           name: IslandGarage-unsigned
           path: IslandGarage.ipa
           if-no-files-found: error
+      - name: Launch on iPhone Simulator
+        run: bash Tools/simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Simulator
+          path: build/screens
+          if-no-files-found: error

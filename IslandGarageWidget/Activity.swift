@@ -25,7 +25,7 @@ struct IslandGarageLiveActivity: Widget {
                     Banner(dash: dash, expanded: true)
                 }
             } compactLeading: {
-                Sprite(build: dash.build).frame(width: 46, height: 23)
+                Motor(dash: dash, live: true, compact: true).frame(width: 46, height: 23)
             } compactTrailing: {
                 HUD(dash: dash, compact: true).frame(maxWidth: dash.hud == .minimal ? 1 : 48)
             } minimal: {

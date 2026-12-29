@@ -37,7 +37,7 @@ struct Fuel: View {
                 if dash.isCharging { Image(systemName: "bolt.fill") }
                 if dash.low { Image(systemName: "fuelpump.fill") }
                 if !mini { Text(dash.low ? "LOW FUEL" : dash.pit ? "PIT STOP" : "FUEL") }
-                Text("\(dash.batteryLevel)%")
+                Text(dash.batteryLevel < 0 ? "—" : "\(dash.batteryLevel)%")
             }.font(.system(size: mini ? 10 : 11, weight: .bold, design: .monospaced))
             HStack(spacing: 1) {
                 ForEach(0..<10, id: \.self) { index in

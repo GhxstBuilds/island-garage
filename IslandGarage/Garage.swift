@@ -3,46 +3,6 @@ import ActivityKit
 import UserNotifications
 import Combine
 
-enum Shuffle: String, Option {
-    case off = "Off", dream = "Dream Garage", fleet = "Full Fleet"
-}
-
-struct GarageData: Codable {
-    var dash = Dash()
-    var distance: [String: Double] = [:]
-    var cruiseAnchorDate: Date?
-    var slots: [Build?] = [nil, nil, nil]
-    var shuffle = Shuffle.off
-    var rotateAtLaunch = false
-    var reminder = false
-    var fleetMiles: Double { distance.values.reduce(0, +) }
-
-    mutating func settle(_ now: Date) {
-        if let anchor = cruiseAnchorDate {
-            distance[dash.build.vehicleId, default: 0] += max(0, now.timeIntervalSince(anchor)) / 100
-        }
-        cruiseAnchorDate = nil
-    }
-    mutating func anchor(_ now: Date) {
-        dash.miles = distance[dash.build.vehicleId, default: 0]
-        cruiseAnchorDate = dash.drive == .cruise ? now : nil
-    }
-    mutating func select(_ car: Vehicle) {
-        dash.build.vehicleId = car.id
-        dash.build.paintId = car.defaultPaintId
-    }
-    mutating func rotate() {
-        if shuffle == .dream {
-            let builds = slots.compactMap { $0 }
-            if let next = builds.filter({ $0 != dash.build }).randomElement() ?? builds.first {
-                dash.build = next
-            }
-        } else if let next = VehicleCatalog.availableVehicles.filter({ $0.id != dash.build.vehicleId }).randomElement() {
-            select(next)
-        }
-    }
-}
-
 @MainActor
 final class Garage: ObservableObject {
     typealias Session = Activity<GarageAttributes>
@@ -67,12 +27,7 @@ final class Garage: ObservableObject {
         activity = Session.activities.first
         running = activity != nil
         mutate { state in
-            state.dash.build.vehicleId = state.dash.build.vehicle.id
-            state.slots = state.slots.map { slot in
-                guard let slot, slot.vehicle.id == slot.vehicleId else { return nil }
-                return slot
-            }
-            if state.rotateAtLaunch && state.shuffle != .off { state.rotate() }
+            state.restore()
             if let activity { state.dash.startedAt = activity.content.state.startedAt }
             readBattery(&state)
         }
@@ -108,7 +63,7 @@ final class Garage: ObservableObject {
                 return
             }
         }
-        if force || data.cruiseAnchorDate != nil || running {
+        if force || data.cruiseAnchorDate != nil || (running && Date().timeIntervalSince(lastPush) >= 60) {
             mutate(push: force || Date().timeIntervalSince(lastPush) >= 60) { _ in }
         }
     }
@@ -126,6 +81,7 @@ final class Garage: ObservableObject {
         edit(&next)
         readBattery(&next)
         next.anchor(now)
+        if next.dash.build != data.dash.build { next.remember() }
         if next.shuffle != data.shuffle || next.dash.build != data.dash.build { rotationSeconds = 0 }
         let reminderChanged = next.reminder != data.reminder
         data = next
@@ -133,11 +89,17 @@ final class Garage: ObservableObject {
         if reminderChanged { schedule() }
         guard push, let activity, !busy else { return }
         lastPush = now
-        let previous = pendingUpdate
+        pendingUpdate?.cancel()
         pendingUpdate = Task {
-            await previous?.value
+            // Coalesce typing and continuous paint picker changes before updating ActivityKit.
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard !Task.isCancelled else { return }
             await activity.update(ActivityContent(state: next.dash, staleDate: nil))
         }
+    }
+
+    func star(_ id: String) {
+        mutate(push: false) { $0.toggleFavorite(id) }
     }
 
     func shuffle() {

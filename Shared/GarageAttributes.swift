@@ -47,8 +47,8 @@ struct GarageAttributes: ActivityAttributes {
         var build = Build()
         var mode = Drive.park
         var hud = IslandHUDMode.fuel
-        var scenery = SceneryMode.auto
-        var batteryLevel = 78
+        var scenery = SceneryMode.sunset
+        var batteryLevel = -1
         var isCharging = false
         var showFuelGauge = true
         var autoPit = true
@@ -56,7 +56,7 @@ struct GarageAttributes: ActivityAttributes {
         var units = UnitMode.mi
         var startedAt = Date()
         var pit: Bool { showFuelGauge && autoPit && isCharging }
-        var low: Bool { showFuelGauge && !isCharging && batteryLevel <= 20 }
+        var low: Bool { showFuelGauge && !isCharging && (0...20).contains(batteryLevel) }
         var drive: Drive { pit ? .park : mode }
         var label: String { pit ? "PIT" : mode.rawValue.uppercased() }
     }

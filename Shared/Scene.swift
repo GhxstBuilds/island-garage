@@ -8,7 +8,13 @@ enum Paint {
         ("British Racing", Color(red: 0.03, green: 0.42, blue: 0.23)), ("Glacier", .cyan),
         ("Cobalt", Color(red: 0.09, green: 0.34, blue: 1)), ("Iris", .purple), ("Sakura", .pink)
     ]
-    static func color(_ id: String) -> Color { palette.first { $0.0 == id }?.1 ?? .white }
+    static func color(_ id: String) -> Color {
+        if id.hasPrefix("#"), id.count == 7, let code = Int(id.dropFirst(), radix: 16) {
+            return Color(red: Double(code >> 16) / 255, green: Double((code >> 8) & 255) / 255,
+                         blue: Double(code & 255) / 255)
+        }
+        return palette.first { $0.0 == id }?.1 ?? .white
+    }
 }
 
 extension Glow {
@@ -43,77 +49,10 @@ struct Sprite: View {
 
 struct Backdrop: View {
     let sky: SceneryMode
-    private var colors: [Color] {
-        switch sky {
-        case .dawn: return [.indigo, .pink, .orange]
-        case .day: return [.blue, .cyan, .white]
-        case .sunset: return [.purple, .red, .orange]
-        case .garage: return [.black, .gray]
-        default: return [.black, .indigo]
-        }
-    }
-
     var body: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
-            ZStack(alignment: .topLeading) {
-                LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
-                    .opacity(0.64).frame(height: h * 0.76)
-                if sky == .garage {
-                    Path { p in
-                        for i in 1...17 {
-                            let x = CGFloat(i) * w / 18
-                            p.move(to: CGPoint(x: x, y: 0))
-                            p.addLine(to: CGPoint(x: x, y: h))
-                        }
-                        for i in 1...6 {
-                            let y = CGFloat(i) * h / 7
-                            p.move(to: CGPoint(x: 0, y: y))
-                            p.addLine(to: CGPoint(x: w, y: y))
-                        }
-                    }.stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    Rectangle().fill(.cyan.opacity(0.6)).frame(width: w * 0.6, height: 2)
-                        .offset(x: w * 0.2, y: h * 0.09)
-                } else {
-                    Circle().fill(sky == .midnight ? Color.white : Color.yellow)
-                        .frame(width: h * 0.16, height: h * 0.16)
-                        .position(x: w * 0.8, y: h * (sky == .sunset ? 0.54 : 0.21))
-                    if sky == .midnight {
-                        ForEach(0..<18, id: \.self) { i in
-                            Rectangle().fill(Color.white.opacity(0.7)).frame(width: 2, height: 2)
-                                .position(x: w * CGFloat(i * 47 % 97) / 97, y: h * CGFloat(i * 29 % 53) / 100)
-                        }
-                    }
-                    Path { path in
-                        for i in 0..<23 {
-                            let height = h * CGFloat((i * 13 % 9) + 2) / 65
-                            path.addRect(CGRect(x: CGFloat(i) * w / 23, y: h * 0.76 - height,
-                                                width: w / 23 + 1, height: height))
-                        }
-                    }.fill(Color.black.opacity(0.46))
-                }
-                Rectangle().fill(Color(white: 0.105)).frame(height: h * 0.24).offset(y: h * 0.76)
-                Rectangle().fill(Color.white.opacity(0.3)).frame(height: 1).offset(y: h * 0.76)
-            }
-        }.background(.black).clipped()
-    }
-}
-
-// Crop to the least significant seconds digit. Complementary digit masks expose
-// one of two pixel-aligned poses while the system owns the timer.
-private struct Tick: View {
-    let start: Date
-    let font: String
-    let size: CGFloat
-
-    var body: some View {
-        Text(timerInterval: start...start.addingTimeInterval(28800), countsDown: false)
-            .font(.custom(font, fixedSize: size))
-            .environment(\.locale, Locale(identifier: "en_US_POSIX"))
-            .environment(\.layoutDirection, .leftToRight)
-            .lineLimit(1).fixedSize()
-            .frame(width: size, height: font == "IslandMotion-Regular" ? size * 0.6 : size, alignment: .trailing).clipped()
+        Image("road_" + sky.resolved(Date()).rawValue)
+            .resizable().interpolation(.none)
+            .accessibilityHidden(true)
     }
 }
 
@@ -135,22 +74,26 @@ struct Motor: View {
                         .frame(width: width * 0.76, height: 3 * unit)
                         .blur(radius: 2 * unit).offset(y: 17 * unit)
                 }
-                if live && dash.drive != .park {
+                ZStack {
                     Sprite(build: dash.build)
-                } else {
-                    Sprite(build: dash.build)
-                        .offset(y: dash.drive != .park && frame % (dash.drive == .idle ? 2 : 6) == 0 ? -lift : 0)
+                    Lamps(build: dash.build, blink: live || frame % 12 < 6, u: unit)
                 }
-                Lamps(build: dash.build, blink: live || frame % 12 < 6, u: unit)
+                .offset(y: bounce * lift)
             }
             .frame(width: width, height: height)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-            if dash.drive == .cruise {
+            if compact && dash.drive == .cruise {
                 road(proxy.size.width, max(10, unit * 15))
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2 + 20.7 * unit)
             }
         }
         .clipped().accessibilityElement(children: .ignore).accessibilityLabel(dash.build.vehicle.name)
+    }
+
+    private var bounce: CGFloat {
+        guard !live, dash.drive != .park else { return 0 }
+        let period = dash.drive == .idle ? 18 : 8
+        return -0.5 + 0.5 * cos(CGFloat(frame % period) * 2 * .pi / CGFloat(period))
     }
 
     private func road(_ w: CGFloat, _ size: CGFloat) -> some View {
@@ -203,7 +146,30 @@ struct ScenePanel: View {
     var body: some View {
         ZStack {
             Backdrop(sky: dash.pit ? .garage : dash.scenery.resolved(date))
-            Motor(dash: dash, live: live, frame: frame)
-        }.clipShape(RoundedRectangle(cornerRadius: 12))
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                let h = proxy.size.height
+                let unit = min(w / 156, h / 70)
+                let ground = h * 0.84
+                Ellipse().fill(Color.black.opacity(0.6))
+                    .frame(width: 85 * unit, height: 4 * unit)
+                    .position(x: w / 2, y: ground)
+                Motor(dash: dash, live: live, frame: frame)
+                    .frame(width: w, height: 44 * unit)
+                    .position(x: w / 2, y: ground - 16 * unit)
+                if !dash.pit && dash.scenery != .garage {
+                    let phase = live || dash.drive != .cruise ? 0 : CGFloat(frame % 16) / 16
+                    Path { path in
+                        for i in 0...4 {
+                            path.addRect(CGRect(x: (CGFloat(i) - phase) * w / 4, y: h * 0.93,
+                                                width: w / 8, height: max(1, h / 64)))
+                        }
+                    }.fill(Color.white.opacity(0.64))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: live ? 9 : 16, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(dash.build.vehicle.name + ", " + dash.label)
     }
 }

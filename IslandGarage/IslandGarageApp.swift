@@ -36,10 +36,9 @@ struct IslandGarageApp: App {
         WindowGroup {
             ContentView(garage: garage)
                 .preferredColorScheme(.dark)
-                .tint(.cyan)
+                .tint(.turbo)
                 .onReceive(pulse) { _ in if phase == .active { garage.tick() } }
                 .onChange(of: phase) { value in
-                    if value == .active { garage.syncBattery() }
                     garage.tick(force: true)
                     if value == .active && Reminder.refresh.value { refresh() }
                 }

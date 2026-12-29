@@ -37,7 +37,7 @@ struct GarageWidget: Widget {
 
 struct GarageEntry: TimelineEntry {
     var date = Date()
-    var dash = Dash()
+    var dash = Dash(scenery: .auto)
 
     func schedule() -> Timeline<GarageEntry> {
         let calendar = Calendar.current
