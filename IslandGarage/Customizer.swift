@@ -158,6 +158,7 @@ struct Preferences: View {
                 } header: { Text("Rotation") } footer: {
                     Text(garage.data.shuffle == .off ? "Shuffle in Garage picks from the full fleet." : "Rotates every five minutes while the app is open.")
                 }
+                BackupControls(garage: garage)
                 Section("Widgets") {
                     Text("Add Island Garage from your Home Screen widget gallery. On iOS 17 or later, hold the widget and choose Edit Widget to customize its car separately.")
                         .font(.subheadline)

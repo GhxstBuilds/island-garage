@@ -16,6 +16,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check catalog, save migration and driving logic
+        run: |
+          swiftc Shared/VehicleCatalog.swift Shared/GarageAttributes.swift IslandGarage/GarageData.swift Tests/main.swift -o "$RUNNER_TEMP/garage-tests"
+          "$RUNNER_TEMP/garage-tests"
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
         env:

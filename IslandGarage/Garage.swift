@@ -29,7 +29,6 @@ final class Garage: ObservableObject {
         mutate { state in
             state.restore()
             if let activity { state.dash.startedAt = activity.content.state.startedAt }
-            readBattery(&state)
         }
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
             NotificationCenter.default.publisher(for: name)
@@ -46,7 +45,7 @@ final class Garage: ObservableObject {
         state.dash.isCharging = device.batteryState == .charging || device.batteryState == .full
     }
 
-    func syncBattery() { mutate { readBattery(&$0) } }
+    func syncBattery() { mutate { _ in } }
 
     func tick(force: Bool = false) {
         if running && !Session.activities.contains(where: { $0.id == activity?.id }) {
@@ -64,7 +63,7 @@ final class Garage: ObservableObject {
             }
         }
         if force || data.cruiseAnchorDate != nil || (running && Date().timeIntervalSince(lastPush) >= 60) {
-            mutate(push: force || Date().timeIntervalSince(lastPush) >= 60) { _ in }
+            mutate(push: force || Date().timeIntervalSince(lastPush) >= 60, immediate: force) { _ in }
         }
     }
 
@@ -74,7 +73,7 @@ final class Garage: ObservableObject {
         })
     }
 
-    func mutate(push: Bool = true, _ edit: (inout GarageData) -> Void) {
+    func mutate(push: Bool = true, immediate: Bool = false, _ edit: (inout GarageData) -> Void) {
         let now = Date()
         var next = data
         next.settle(now)
@@ -92,7 +91,7 @@ final class Garage: ObservableObject {
         pendingUpdate?.cancel()
         pendingUpdate = Task {
             // Coalesce typing and continuous paint picker changes before updating ActivityKit.
-            try? await Task.sleep(nanoseconds: 200_000_000)
+            if !immediate { try? await Task.sleep(nanoseconds: 200_000_000) }
             guard !Task.isCancelled else { return }
             await activity.update(ActivityContent(state: next.dash, staleDate: nil))
         }
@@ -124,7 +123,6 @@ final class Garage: ObservableObject {
                 return
             }
             mutate { state in
-                readBattery(&state)
                 state.dash.startedAt = Date()
             }
             do {

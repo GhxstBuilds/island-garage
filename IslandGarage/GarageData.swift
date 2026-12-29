@@ -76,3 +76,36 @@ struct GarageData: Codable {
         }
     }
 }
+
+extension GarageData {
+    static func backup(from bytes: Data) throws -> Self {
+        let invalid = CocoaError(.fileReadCorruptFile)
+        guard bytes.count <= 512_000 else { throw invalid }
+        let saved = try JSONDecoder().decode(Self.self, from: bytes)
+        let ids = Set(VehicleCatalog.availableVehicles.map(\.id))
+        func valid(_ build: Build) -> Bool {
+            ids.contains(build.vehicleId) && Build.sanitized(build.vanityPlate) == build.vanityPlate
+                && build.paintId.count <= 32 && !build.paintId.isEmpty
+        }
+        guard saved.slots.count == 3, valid(saved.dash.build),
+              saved.slots.compactMap({ $0 }).allSatisfy(valid),
+              saved.builds?.allSatisfy({ $0.key == $0.value.vehicleId && valid($0.value) }) != false,
+              saved.favorites?.isSubset(of: ids) != false,
+              saved.distance.allSatisfy({ ids.contains($0.key) && (0...1e9).contains($0.value) })
+        else { throw invalid }
+        return saved
+    }
+
+    mutating func load(_ saved: Self) {
+        let current = dash
+        let keepReminder = reminder
+        self = saved
+        reminder = keepReminder
+        dash.startedAt = current.startedAt
+        dash.batteryLevel = current.batteryLevel
+        dash.isCharging = current.isCharging
+        dash.miles = distance[dash.build.vehicleId, default: 0]
+        cruiseAnchorDate = nil
+        remember()
+    }
+}

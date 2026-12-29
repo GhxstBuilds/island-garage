@@ -1,5 +1,7 @@
 import Foundation
+#if os(iOS)
 import ActivityKit
+#endif
 
 protocol Option: RawRepresentable, CaseIterable, Hashable, Codable where RawValue == String {}
 enum Drive: String, Option { case cruise, idle, park }
@@ -42,7 +44,7 @@ struct Build: Codable, Hashable {
     }
 }
 
-struct GarageAttributes: ActivityAttributes {
+struct GarageAttributes {
     struct ContentState: Codable, Hashable {
         var build = Build()
         var mode = Drive.park
@@ -62,3 +64,7 @@ struct GarageAttributes: ActivityAttributes {
     }
 }
 typealias Dash = GarageAttributes.ContentState
+
+#if os(iOS)
+extension GarageAttributes: ActivityAttributes {}
+#endif

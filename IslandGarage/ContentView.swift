@@ -45,7 +45,9 @@ struct ContentView: View {
         }
         #if DEBUG
         .onAppear {
-            if let value = UserDefaults.standard.string(forKey: "-preview-tab"), let tab = Screen(rawValue: value) {
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "--preview-tab"), args.indices.contains(i + 1),
+               let tab = Screen(rawValue: args[i + 1]) {
                 screen = tab
             }
         }

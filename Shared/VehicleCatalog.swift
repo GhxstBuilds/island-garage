@@ -1,4 +1,7 @@
+import Foundation
+#if canImport(UIKit)
 import UIKit
+#endif
 
 enum Category: String, CaseIterable {
     case muscle = "Muscle", hyper = "Exotics", jdm = "JDM Icons", quirky = "Cult Classics"
@@ -28,8 +31,12 @@ struct Vehicle: Identifiable, Hashable {
 
 enum VehicleCatalog {
     static let availableVehicles: [Vehicle] = {
+        #if canImport(UIKit)
         let found = allVehicles.filter { UIImage(named: $0.id) != nil }
         return found.isEmpty ? allVehicles : found
+        #else
+        return allVehicles
+        #endif
     }()
 
     static func vehicle(_ id: String) -> Vehicle {
