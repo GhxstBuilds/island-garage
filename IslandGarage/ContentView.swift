@@ -44,11 +44,19 @@ struct ContentView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }.tag(Screen.settings)
         }
         #if DEBUG
-        .onAppear {
-            let args = ProcessInfo.processInfo.arguments
-            if let i = args.firstIndex(of: "--preview-tab"), args.indices.contains(i + 1),
-               let tab = Screen(rawValue: args[i + 1]) {
+        .task {
+            // Let CI capture each tab from a single cold launch. Never compiled into the IPA.
+            guard ProcessInfo.processInfo.arguments.contains("--capture-tabs") else { return }
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            for tab in [Screen.garage, .fleet, .studio, .settings] {
                 screen = tab
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                let marker = folder.appendingPathComponent(tab.rawValue)
+                try? Data().write(to: marker)
+                while FileManager.default.fileExists(atPath: marker.path) && !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                }
+                if Task.isCancelled { return }
             }
         }
         #endif
